@@ -108,4 +108,23 @@ void OrderBook::cancel_order(OrderId id, std::vector<Event>& out){
     out.push_back(Event{.type=EventType::Cancel,.id = id,.qty = rem_qty});
 }
 
+void OrderBook::query(std::size_t depth, std::vector<Event>& out) const{
+    if(depth==0){
+        return;
+    }
+    auto bid_it = bids_.begin();
+    std::size_t cur = 0;
+    while(cur<depth && bid_it!=bids_.end()){
+        out.push_back(Event{.type = EventType::Bid,.price = bid_it->first,.qty = bid_it->second.total_qty});
+        bid_it = std::next(bid_it);
+        cur++;
+    }
+    auto ask_it = asks_.begin();
+    cur = 0;
+    while(cur<depth && ask_it!=asks_.end()){
+        out.push_back(Event{.type = EventType::Ask,.price = ask_it->first,.qty = ask_it->second.total_qty});
+        ask_it = std::next(ask_it);
+        cur++;
+    }
+}
 }
