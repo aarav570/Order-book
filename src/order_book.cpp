@@ -73,4 +73,39 @@ void OrderBook::new_order(OrderId id,Side side,OrderType type,Price price,Qty qt
         }
     }
 }
+
+void OrderBook::cancel_order(OrderId id, std::vector<Event>& out){
+    auto order_it = orders_.find(id);
+    if(order_it==orders_.end()){
+        out.push_back(Event{.type=EventType::Reject,.id=id,.reason = RejectReason::Unknown});
+        return;
+    }
+    const OrderLoc loc = order_it->second;
+    Qty rem_qty = loc.it->qty;
+    Side side = loc.side;
+    Price price = loc.price;
+    out.push_back(Event{.type=EventType::Accept,.id=id});
+
+    if(side==Side::Buy){
+        auto it = bids_.find(price);
+        PriceLevel& level = it->second;
+        level.total_qty -= rem_qty;
+        level.orders.erase(order_it->second.it);
+        if(level.total_qty==0){
+            bids_.erase(it);
+        }
+    }
+    else{
+        auto it = asks_.find(price);
+        PriceLevel& level = it->second;
+        level.total_qty -= rem_qty;
+        level.orders.erase(order_it->second.it);
+        if(level.total_qty==0){
+            asks_.erase(it);
+        }
+    }
+    orders_.erase(order_it);
+    out.push_back(Event{.type=EventType::Cancel,.id = id,.qty = rem_qty});
+}
+
 }
