@@ -31,6 +31,7 @@ struct Event{
 // Design your own interface. Keep parsing and printing out of the engine.
 class OrderBook {
 public:
+    void execute_order(OrderId id,Side side,OrderType type,Price price,Qty qty,std::vector<Event>& out);
     void new_order(OrderId id,Side side,OrderType type,Price price,Qty qty,std::vector<Event>& out);
     void cancel_order(OrderId id,std::vector<Event>& out);
     void modify_order(OrderId id, Price price, Qty qty, std::vector<Event>& out);

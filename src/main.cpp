@@ -75,6 +75,16 @@ int main(int argc, char** argv) {
             depth = std::stoull(token);
             book.query(depth,events);
         }
+        else if(cmd=="M"){
+            getline(ss,token,',');
+            id = std::stoull(token);
+            getline(ss,token,',');
+            price = std::stoll(token);
+            getline(ss,token,',');
+            if(token.front()=='-') qty=0;
+            else qty = std::stoull(token);
+            book.modify_order(id,price,qty,events);
+        }
         for (const ob::Event& ev : events) {
             switch (ev.type) {
                 case ob::EventType::Accept:
