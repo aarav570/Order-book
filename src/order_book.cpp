@@ -229,7 +229,62 @@ namespace ob
 
     void OrderBook::modify_order(OrderId id, Price price, Qty qty, std::vector<Event> &out)
     {
-        
+        auto order_it = orders_.find(id);
+        if (order_it == orders_.end())
+        {
+            out.push_back(Event{.type = EventType::Reject, .id = id, .reason = RejectReason::Unknown});
+            return;
+        }
+        if (price <= 0 || qty == 0)
+        {
+            out.push_back(Event{.type = EventType::Reject, .id = id, .reason = RejectReason::Invalid});
+            return;
+        }
+        out.push_back(Event{.type = EventType::Accept, .id = id});
+        OrderLoc &loc = order_it->second;
+        Side side = loc.side;
+        Price old_price = loc.price;
+        Qty old_qty = loc.it->qty;
+
+        if (old_price == price && old_qty >= qty)
+        {
+            loc.it->qty = qty;
+            if (side == Side::Buy)
+            {
+                PriceLevel &level = bids_[price];
+                level.total_qty -= (old_qty - qty);
+            }
+            else
+            {
+                PriceLevel &level = asks_[price];
+                level.total_qty -= (old_qty - qty);
+            }
+            return;
+        }
+        if (side == Side::Buy)
+        {
+            auto it = bids_.find(old_price);
+            PriceLevel &level = it->second;
+            level.total_qty -= old_qty;
+            level.orders.erase(loc.it);
+            if (level.total_qty == 0)
+            {
+                bids_.erase(it);
+            }
+        }
+        else
+        {
+            auto it = asks_.find(old_price);
+            PriceLevel &level = it->second;
+            level.total_qty -= old_qty;
+            level.orders.erase(loc.it);
+            if (level.total_qty == 0)
+            {
+                asks_.erase(it);
+            }
+        }
+        orders_.erase(order_it);
+        execute_order(id, side, OrderType::Limit, price, qty, out);
     }
 
 }
