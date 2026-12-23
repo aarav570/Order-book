@@ -17,6 +17,10 @@ namespace ob
                 auto it = asks_.begin();
                 while (can_fill < qty && it != asks_.end() && it->first <= price)
                 {
+                    if (it->second.total_qty >= qty - can_fill) {
+                        can_fill = qty;
+                        break;
+                    }
                     can_fill += it->second.total_qty;
                     it = std::next(it);
                 }
@@ -87,6 +91,10 @@ namespace ob
                 auto it = bids_.begin();
                 while (can_fill < qty && it != bids_.end() && it->first >= price)
                 {
+                    if (it->second.total_qty >= qty - can_fill) {
+                        can_fill = qty;
+                        break;
+                    }
                     can_fill += it->second.total_qty;
                     it = std::next(it);
                 }
